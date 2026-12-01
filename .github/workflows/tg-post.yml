@@ -1,0 +1,70 @@
+name: tg-post
+
+# GitHub cron 用 UTC；Asia/Shanghai = UTC+8（无夏令时）。
+#   北京时间 07:00–23:00  →  UTC 23:00–15:00  →  0/15/30/45 分、23 到 15 时
+#   北京时间 23:20 发速览 →  UTC 15:20
+on:
+  schedule:
+    - cron: "0,15,30,45 23,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 * * *"
+    - cron: "20 15 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "只算计划不发帖（验证环境用）"
+        required: false
+        default: false
+        type: boolean
+      digest:
+        description: "发今日资源速览"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: tg-post
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 跑一格
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: "-1003725287567"
+          TG_CHANNEL_LINK: "https://t.me/kuake0007"
+          SCHEDULE_CRON: ${{ github.event.schedule }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+          IN_DIGEST: ${{ inputs.digest }}
+        run: |
+          ARGS=()
+          if [ "$SCHEDULE_CRON" = "20 15 * * *" ] || [ "$IN_DIGEST" = "true" ]; then
+            ARGS+=(--digest)
+          fi
+          if [ "$IN_DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python3 tick.py "${ARGS[@]}"
+
+      # state.json 是云端台账，必须提交回仓库，下一跑才知道自己发过什么
+      - name: 提交台账
+        if: ${{ always() }}
+        run: |
+          git config user.name "tg-bot"
+          git config user.email "tg-bot@users.noreply.github.com"
+          if git diff --quiet HEAD -- state.json 2>/dev/null; then
+            echo "state.json 未变化，不需要提交"
+            exit 0
+          fi
+          git add state.json
+          git commit -m "tg-post: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || exit 0
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin HEAD >/dev/null 2>&1 || true
+            if git push origin HEAD:${GITHUB_REF#refs/heads/}; then break; fi
+            sleep $((i * 5))
+          done

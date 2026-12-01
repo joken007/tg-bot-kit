@@ -132,8 +132,54 @@ def main():
         return 1
     web_items = web.get("items") or []
 
-    # 封面索引：所有发布包里出现过的 cover 路径（url -> 本机现存封面文件）
+    # 封面索引。
+    # ⚠️ 2026-12-01 教训：一开始只扫 publish-packs/*/covers，判断「161 条里 80 条无封面」——
+    # 那是错的。封面真正的大本营是 quark-covers/<itemId>.png（gen-quark-covers2.mjs 写），
+    # 按 sha1(date|title) 命名；publish-packs 只是发布包选中哪些就复制哪些。
+    # 所以顺序：① ledger itemId → quark-covers  ② quark-covers.json 登记的 file  ③ 发布包副本
+    import hashlib
+    ledger_by_url = {}
+    try:
+        with open(LEDGER, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except Exception:
+                    continue
+                u = (r.get("url") or "").strip()
+                if u:
+                    ledger_by_url[u] = r
+    except FileNotFoundError:
+        pass
+
+    def item_id(r):
+        key = "%s|%s" % (r.get("date") or "", r.get("title") or "")
+        return "q-" + hashlib.sha1(key.encode()).hexdigest()[:12]
+
+    QC_DIR = os.path.join(BASE, "quark-covers")
+    QC_META = os.path.join(BASE, "quark-covers.json")
+    qc_meta = load_json(QC_META, {})
+
     url2cover = {}
+    # ① ledger 行 → quark-covers/<id>.png（最主要的来源）
+    for u, r in ledger_by_url.items():
+        p = os.path.join(QC_DIR, "%s.png" % item_id(r))
+        if os.path.isfile(p) and os.path.getsize(p) > 1000:
+            url2cover.setdefault(u, p)
+    # ② quark-covers.json 里登记的 file（补 ① 漏掉的，比如标题被改过名的）
+    for _k, v in qc_meta.items():
+        if not isinstance(v, dict):
+            continue
+        fp = (v.get("file") or "").strip()
+        title = (v.get("title") or "").strip()
+        if fp and title and os.path.isfile(fp):
+            for u, r in ledger_by_url.items():
+                if (r.get("title") or "").strip() == title:
+                    url2cover.setdefault(u, fp)
+    # ③ 发布包里复制过的副本
     for pk in (glob.glob(os.path.join(PACKS_ROOT, "*", "pack.json"))
                + glob.glob(os.path.join(PACKS_ROOT, "*", "pack-tg.json"))
                + glob.glob(os.path.join(PACKS_ROOT, "*", "pack-x.json"))):
@@ -172,22 +218,7 @@ def main():
     next_id = max([p.get("id") or 0 for p in pool.get("items") or []] or [0]) + 1
 
     # ledger：拿 files 数，用来生成「共 N 个文件」这句自然文案
-    ledger_by_url = {}
-    try:
-        with open(LEDGER, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    r = json.loads(line)
-                except Exception:
-                    continue
-                u = (r.get("url") or "").strip()
-                if u:
-                    ledger_by_url[u] = r
-    except FileNotFoundError:
-        pass
+    # （url -> ledger 行已在上面建好，这里直接用）
 
     added, skipped_no_cover, skipped_risky, skipped_seen = [], [], 0, 0
     cover_dir = os.path.join(HERE, "covers")

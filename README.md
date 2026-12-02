@@ -8,23 +8,40 @@
 
 ---
 
-## ⚠️ 触发机制（2026-12-02 实测结论，别再走弯路）
+## ⚠️ 触发机制（2026-12-02 定稿，别再走弯路）
 
-**这个账号下 GitHub 的 `schedule`(cron) 触发器完全不工作。**
-证据：两个仓库（本仓库 + quark-pan-resources）、多个 cron 表达式、20+ 小时，
-`actions/runs` 里**零条 `event=schedule`**；而 `state=active`、`default_branch=main`、
-`allowed_actions=all` 全部正常，手动 `workflow_dispatch` 也正常。
+**这个账号下 GitHub 的 `schedule`(cron) 整体不工作**：公有仓库、私有仓库都试过，
+多个 cron 表达式、20+ 小时，`actions/runs` 里**零条 `event=schedule`**；
+`state=active`、`default_branch=main`、`allowed_actions=all` 全部正常。
+`workflow_run` 链式触发只能走一层（A→B 成功，B→A 被 GitHub 禁止）。
 
-**`workflow_run` 链式触发只能走一层**：`telegram-post` 跑完能唤醒 `chain-tick`，
-但 `chain-tick` 跑完再也唤不醒 `telegram-post`（GitHub 防循环）。
+**最终方案：deploy key 推心跳 → `push` 事件自续。**
 
-**所以最终用的是 `push` 自续链**：
-每次运行末尾用 **deploy key**（不是 GITHUB_TOKEN —— 后者推的 push 不触发 workflow）
-推一个心跳文件 `.chain/heartbeat.txt` → 这个 push 触发下一次运行 → 循环。
-deploy key 是仓库级、仅此仓库可写，权限面比 PAT 小得多。
+```
+telegram-post 跑完 → 用 deploy key 推 .chain/heartbeat.txt → push 事件 → 下一次 telegram-post
+```
 
-节拍：窗口内每跑**睡 24 分钟**再发（≈2.3 条/小时 ≈ 37 条/天）；
-窗口外睡 90 分钟只推心跳，保证早上 07:00 能自己醒。
+deploy key 是仓库级、仅此仓库可写，权限面比 PAT 小得多（私钥只在 Actions secret 里）。
+为什么不能是 GITHUB_TOKEN：GITHUB_TOKEN 发起的 push **不触发** workflow，链会断。
+
+**两条互为备份的 re-arm 通路**：
+1. 主路：`telegram-post` 每跑自己推一次心跳
+2. 备用路：`chain-tick` 由 telegram-post 的完成事件触发，只在「上次心跳 > 35 分钟」时才推心跳拉活
+   ——正常情况它什么都不做、直接退出，所以不会越跑越多
+
+**今晚（2026-12-02 23:00）之前修掉的一个致命 bug**：原 `timeout-minutes: 45`，
+而半夜「窗口外睡 90 分钟」会把 job 拖到超时被杀 → 心跳推不出去 → 整条链在每晚 23:00 断掉。
+现在 `timeout-minutes: 120`，最长睡眠 75 分钟，留足余量。
+
+节拍：窗口内每 24 分钟一拍；UTC 15:00–15:40（北京 23:00–23:40）加密到 5 分钟一档，
+保证「今日速览」必有一次命中；其余窗口外时间 75 分钟一拍，只推心跳不发帖。
+
+## 你不用盯它
+
+- 电脑开着、关着、断网都一样跑（全程在 GitHub Actions 上）
+- 心跳推送失败重试 6 次 + 校验收尾，还失败则 run 判失败 → **GitHub 自动给你发邮件**
+- 真断了也只有两种原因：GitHub 侧抽风，或 deploy key 失效。重新推一次就活：
+  `gh workflow run telegram-post.yml`
 
 ## 文件
 

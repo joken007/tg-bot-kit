@@ -1,18 +1,23 @@
 name: telegram-post
 
-# 触发方式（2026-12-02 重构）：
-#   ① workflow_run: chain-tick 完成 → 这就是**主力节拍**（自续链，实测可用）
-#   ② schedule: 保留作为备份。实测本账号 cron 完全不触发，留着不碍事
-#      （万一哪天恢复，tick.py 的间隔闸会挡住重复发帖）
-#   ③ workflow_dispatch: 手动补发
+# ── 触发方式（2026-12-02 最终版）──────────────────────────────────────────────
+# 背景：实测本账号下 GitHub 的 schedule 触发器完全不工作（两个仓库、多个 cron 表达式、
+# 20+ 小时、零次 schedule 运行；配置 state=active / default_branch=main / allowed=all 均正常）。
+# workflow_run 链式触发只能走**一层**（telegram-post → chain-tick 成功，但 chain-tick
+# 跑完再唤不醒 telegram-post）。
 #
-# GitHub cron 用 UTC；Asia/Shanghai = UTC+8（无夏令时）。
-#   北京 07:00–08:45 → UTC 23:00–00:45
-#   北京 09:00–23:45 → UTC 01:00–15:45
+# 所以改用 **push 自续**：
+#   本 workflow 末尾用 deploy key（不是 GITHUB_TOKEN）推一个心跳文件 .chain/heartbeat.txt
+#   → 这个 push 触发下一次本 workflow 运行 → 循环。
+#   deploy key 是仓库级、仅此仓库可写的凭证，权限面比 PAT 小得多。
+#
+# 节拍：窗口内（北京 07:00–23:00 = UTC 23:00–15:00）每跑睡 24 分钟再发；
+#       窗口外睡 90 分钟，只推心跳不发帖，保证早上 07:00 能自己醒来。
 on:
-  workflow_run:
-    workflows: ["chain-tick"]
-    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - ".chain/**"
   schedule:
     - cron: "*/15 23,0 * * *"
     - cron: "*/15 1-15 * * *"
@@ -34,6 +39,11 @@ on:
         required: false
         default: false
         type: boolean
+      no_sleep:
+        description: "不等待，立刻跑一拍（排查用）"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: tg-post
@@ -45,11 +55,26 @@ permissions:
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+
+      - name: 节拍等待（窗口内 24 分钟，窗口外 90 分钟）
+        env:
+          IN_NO_SLEEP: ${{ github.event.inputs.no_sleep }}
+          IN_NEXT: ${{ github.event.inputs.next }}
+        run: |
+          if [ "$IN_NO_SLEEP" = "true" ] || [ "$IN_NEXT" = "true" ]; then
+            echo "跳过等待（手动档）"; exit 0
+          fi
+          H=$(date -u +%H)
+          if [ "$H" -ge 23 ] || [ "$H" -lt 15 ]; then
+            echo "窗口内：等 24 分钟"; sleep 1440
+          else
+            echo "窗口外：等 90 分钟"; sleep 5400
+          fi
 
       - name: 跑一格
         env:
@@ -61,9 +86,9 @@ jobs:
           IN_NEXT: ${{ github.event.inputs.next }}
         run: |
           ARGS=()
-          # 北京时间 23:20（UTC 15:20）那一档改发「今日资源速览」
           H=$(date -u +%H); M=$(date -u +%M)
-          if [ "$H" = "15" ] && [ "$M" -ge 20 ] && [ "$M" -lt 30 ]; then
+          # 北京 23:20（UTC 15:20）那一档改发「今日资源速览」
+          if [ "$H" = "15" ] && [ "$M" -ge 15 ] && [ "$M" -lt 35 ]; then
             ARGS+=(--digest)
           fi
           if [ "$IN_DIGEST" = "true" ]; then ARGS+=(--digest); fi
@@ -71,20 +96,30 @@ jobs:
           if [ "$IN_NEXT" = "true" ]; then ARGS+=(--next); fi
           python3 tick.py "${ARGS[@]}"
 
-      # state.json 是云端台账，必须提交回仓库，下一跑才知道自己发过什么
-      - name: 提交台账
+      # 用 deploy key 推心跳 + 台账。deploy key 发起的 push 会触发下一次 workflow run，
+      # 这就是自续链的动力；GITHUB_TOKEN 推的 push 不会触发，所以不能用它。
+      - name: 推进心跳（自续链）
         if: ${{ always() }}
+        env:
+          SSH_KEY: ${{ secrets.CHAIN_DEPLOY_KEY }}
         run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true
+          git remote set-url origin git@github.com:joken007/tg-bot-kit.git
           git config user.name "tg-bot"
           git config user.email "tg-bot@users.noreply.github.com"
-          if git diff --quiet HEAD -- state.json 2>/dev/null; then
-            echo "state.json 未变化，不需要提交"
-            exit 0
+          mkdir -p .chain
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .chain/heartbeat.txt
+          git add -A state.json .chain/heartbeat.txt
+          if git diff --quiet HEAD; then
+            echo "无变化，跳过提交"
+          else
+            git commit -m "chain: $(cat .chain/heartbeat.txt)" || true
           fi
-          git add state.json
-          git commit -m "tg-post: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || exit 0
           for i in 1 2 3; do
-            git pull --rebase --autostash origin HEAD >/dev/null 2>&1 || true
-            if git push origin HEAD:${GITHUB_REF#refs/heads/}; then break; fi
+            git pull --rebase --autostash origin main >/dev/null 2>&1 || true
+            if git push origin HEAD:main; then echo "心跳已推送"; break; fi
             sleep $((i * 5))
           done

@@ -1,11 +1,16 @@
-name: tg-post
+﻿name: telegram-post
 
 # GitHub cron 用 UTC；Asia/Shanghai = UTC+8（无夏令时）。
-#   北京时间 07:00–23:00  →  UTC 23:00–15:00  →  0/15/30/45 分、23 到 15 时
-#   北京时间 23:20 发速览 →  UTC 15:20
+#   北京 07:00–08:45 → UTC 23:00–00:45 → "*/15 23,0 * * *"
+#   北京 09:00–23:45 → UTC 01:00–15:45 → "*/15 1-15 * * *"
+#   北京 23:20 速览  → UTC 15:20       → "20 15 * * *"
+#
+# 2026-12-02：原 tg-post.yml 的 cron 注册后 19 小时零触发（API 查证全部 runs 都是
+# workflow_dispatch）。这里换新文件名 + 最朴素 cron，强制 GitHub 重新注册调度。
 on:
   schedule:
-    - cron: "0,15,30,45 23,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 * * *"
+    - cron: "*/15 23,0 * * *"
+    - cron: "*/15 1-15 * * *"
     - cron: "20 15 * * *"
   workflow_dispatch:
     inputs:
@@ -35,6 +40,7 @@ permissions:
 jobs:
   tick:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -60,7 +66,6 @@ jobs:
           fi
           python3 tick.py "${ARGS[@]}"
 
-      # state.json 是云端台账，必须提交回仓库，下一跑才知道自己发过什么
       - name: 提交台账
         if: ${{ always() }}
         run: |

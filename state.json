@@ -5124,6 +5124,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 48,
+   "title": "三良书社高品质好书500册",
+   "url": "https://pan.quark.cn/s/3a94ad44b153",
+   "at": "2026-12-02T06:44:56+00:00",
+   "status": "confirmed",
+   "message_id": 603,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ]
 }

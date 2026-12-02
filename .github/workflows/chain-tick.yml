@@ -1,0 +1,32 @@
+name: chain-tick
+
+# 自续链的「节拍器」：telegram-post 跑完 → 本 workflow 被 workflow_run 触发 → 睡到下一档 → 结束
+# → 结束又会触发 telegram-post 的 workflow_run。两边互相唤醒，形成永续节拍。
+#
+# 为什么不用 cron：2026-12-02 实测，本账号下 schedule 触发器完全不工作
+# （两个仓库、三个 cron 表达式、20+ 小时、零次 schedule 运行；配置 state=active、
+#  default_branch=main、Actions allowed=all 全部正常）。workflow_run 实测可用。
+on:
+  workflow_run:
+    workflows: ["telegram-post"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 睡到下一档（窗口内 24 分钟，窗口外 90 分钟）
+        run: |
+          H=$(date -u +%H)
+          # 北京 07:00–23:00 = UTC 23:00–15:00
+          if [ "$H" -ge 23 ] || [ "$H" -lt 15 ]; then
+            S=1440
+            echo "窗口内：等 24 分钟"
+          else
+            S=5400
+            echo "窗口外：等 90 分钟"
+          fi
+          sleep $S
+          echo "节拍到，唤醒 telegram-post"

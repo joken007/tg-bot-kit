@@ -1,13 +1,18 @@
-﻿name: telegram-post
+name: telegram-post
 
-# GitHub cron 用 UTC；Asia/Shanghai = UTC+8（无夏令时）。
-#   北京 07:00–08:45 → UTC 23:00–00:45 → "*/15 23,0 * * *"
-#   北京 09:00–23:45 → UTC 01:00–15:45 → "*/15 1-15 * * *"
-#   北京 23:20 速览  → UTC 15:20       → "20 15 * * *"
+# 触发方式（2026-12-02 重构）：
+#   ① workflow_run: chain-tick 完成 → 这就是**主力节拍**（自续链，实测可用）
+#   ② schedule: 保留作为备份。实测本账号 cron 完全不触发，留着不碍事
+#      （万一哪天恢复，tick.py 的间隔闸会挡住重复发帖）
+#   ③ workflow_dispatch: 手动补发
 #
-# 2026-12-02：原 tg-post.yml 的 cron 注册后 19 小时零触发（API 查证全部 runs 都是
-# workflow_dispatch）。这里换新文件名 + 最朴素 cron，强制 GitHub 重新注册调度。
+# GitHub cron 用 UTC；Asia/Shanghai = UTC+8（无夏令时）。
+#   北京 07:00–08:45 → UTC 23:00–00:45
+#   北京 09:00–23:45 → UTC 01:00–15:45
 on:
+  workflow_run:
+    workflows: ["chain-tick"]
+    types: [completed]
   schedule:
     - cron: "*/15 23,0 * * *"
     - cron: "*/15 1-15 * * *"
@@ -40,32 +45,33 @@ permissions:
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: 跑一格
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: "-1003725287567"
           TG_CHANNEL_LINK: "https://t.me/kuake0007"
-          SCHEDULE_CRON: ${{ github.event.schedule }}
-          IN_DRY_RUN: ${{ inputs.dry_run }}
-          IN_DIGEST: ${{ inputs.digest }}
-          IN_NEXT: ${{ inputs.next }}
+          IN_DRY_RUN: ${{ github.event.inputs.dry_run }}
+          IN_DIGEST: ${{ github.event.inputs.digest }}
+          IN_NEXT: ${{ github.event.inputs.next }}
         run: |
           ARGS=()
-          if [ "$SCHEDULE_CRON" = "20 15 * * *" ] || [ "$IN_DIGEST" = "true" ]; then
+          # 北京时间 23:20（UTC 15:20）那一档改发「今日资源速览」
+          H=$(date -u +%H); M=$(date -u +%M)
+          if [ "$H" = "15" ] && [ "$M" -ge 20 ] && [ "$M" -lt 30 ]; then
             ARGS+=(--digest)
           fi
-          if [ "$IN_DRY_RUN" = "true" ]; then
-            ARGS+=(--dry-run)
-          fi
-          if [ "$IN_NEXT" = "true" ]; then
-            ARGS+=(--next)
-          fi
+          if [ "$IN_DIGEST" = "true" ]; then ARGS+=(--digest); fi
+          if [ "$IN_DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
+          if [ "$IN_NEXT" = "true" ]; then ARGS+=(--next); fi
           python3 tick.py "${ARGS[@]}"
 
+      # state.json 是云端台账，必须提交回仓库，下一跑才知道自己发过什么
       - name: 提交台账
         if: ${{ always() }}
         run: |

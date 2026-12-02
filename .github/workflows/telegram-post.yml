@@ -85,9 +85,14 @@ jobs:
           if [ "$IN_NO_SLEEP" = "true" ] || [ "$IN_NEXT" = "true" ]; then
             echo "跳过等待（手动档）"; exit 0
           fi
-          H=$(date -u +%H)
+          H=$(date -u +%H); M=$(date -u +%M)
+          # 窗口内 = 北京 07:00–23:00 = UTC 23:00–15:00
           if [ "$H" -ge 23 ] || [ "$H" -lt 15 ]; then
             echo "窗口内：等 24 分钟"; sleep 1440
+          # UTC 15:00–15:59 = 北京 23:00–23:59，这一小时要抓 23:20 的「今日速览」档，
+          # 所以节拍加密到 5 分钟一档，保证必有一拍落在 23:15–23:35。
+          elif [ "$H" = "15" ] && [ "$M" -lt 40 ]; then
+            echo "速览档加密：等 5 分钟"; sleep 300
           else
             echo "窗口外：等 75 分钟"; sleep 4500
           fi

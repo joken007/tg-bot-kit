@@ -1,0 +1,71 @@
+name: chain-tick
+
+# 自续链的**备用** re-arm器，不参与正常节拍，只在主链条要断时出手。
+#
+# 原理：telegram-post 每次跑完 → 本 workflow 被 workflow_run 触发（这一层 GitHub 允许）。
+#   正常情况：telegram-post 每 ~25 分钟自己推一次心跳 → 上次心跳永远新鲜（<35 分钟）
+#            → 本 workflow 什么都不做，退出。
+#   异常情况：telegram-post 某一拍的心跳推送失败 / 那一跑被取消 → 链停摆
+#            → 上次心跳变陈旧 → 本 workflow 顶上，推一个心跳把链重新拉起来。
+#
+# 这样两条路互为备份：主路是 telegram-post 自己推心跳，备用路是本 workflow。
+# 阈值 35 分钟 > 正常节拍 25 分钟，所以正常情况下绝不会重复触发（不会越跑越多）。
+on:
+  workflow_run:
+    workflows: ["telegram-post"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  revive-if-stalled:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 判断链是否停摆
+        run: |
+          if [ ! -f .chain/heartbeat.txt ]; then
+            echo "无历史心跳（第一拍）"; exit 0
+          fi
+          LAST=$(cat .chain/heartbeat.txt)
+          AGE=$(( ( $(date -u +%s) - $(date -u -d "$LAST" +%s) ) / 60 ))
+          echo "上次心跳：$LAST（$AGE 分钟前）"
+          if [ "$AGE" -ge 35 ]; then
+            echo "STALLED" >> "$GITHUB_ENV"
+            echo "链停摆（$AGE 分钟无心跳），本拍负责拉活"
+          else
+            echo "链健康（$AGE 分钟）"
+          fi
+
+      - name: 拉活
+        if: env.STALLED == 'true'
+        env:
+          SSH_KEY: ${{ secrets.CHAIN_DEPLOY_KEY }}
+        run: |
+          set -uo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+          git remote set-url origin git@github.com:joken007/tg-bot-kit.git
+          git config user.name "tg-bot"
+          git config user.email "tg-bot@users.noreply.github.com"
+
+          mkdir -p .chain
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .chain/heartbeat.txt
+          git add -A state.json .chain/heartbeat.txt
+          git commit -m "chain-tick: revive $(cat .chain/heartbeat.txt)" || echo "无新变更"
+          ok=0
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main >/dev/null 2>&1 || true
+            if git push origin HEAD:main; then ok=1; echo "已推心跳，链已拉活"; break; fi
+            sleep $((i * 10))
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error:: 备用 re-arm 也失败了"
+            exit 1
+          fi

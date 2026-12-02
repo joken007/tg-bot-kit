@@ -1,24 +1,25 @@
 name: telegram-post
 
-# ── 触发方式（2026-12-02 最终版）──────────────────────────────────────────────
-# 背景：实测本账号下 GitHub 的 schedule 触发器完全不工作（两个仓库、多个 cron 表达式、
-# 20+ 小时、零次 schedule 运行；配置 state=active / default_branch=main / allowed=all 均正常）。
-# workflow_run 链式触发只能走**一层**（telegram-post → chain-tick 成功，但 chain-tick
-# 跑完再唤不醒 telegram-post）。
+# ── 触发方式（2026-12-02 定稿）───────────────────────────────────────────────
+# 本账号下 GitHub 三种定时手段实测都不可用：
+#   · schedule/cron：公私有仓库都试过，20+ 小时零触发（state=active 但从不运行）
+#   · workflow_run 链式：只能走一层，A→B 后 B→A 链断
+# 唯一可用的是 **deploy key 推送 → push 事件**：每次运行末尾用 deploy key（非 GITHUB_TOKEN）
+# 推心跳文件，这个 push 触发下一次运行，形成自续链。电脑关机也不影响。
 #
-# 所以改用 **push 自续**：
-#   本 workflow 末尾用 deploy key（不是 GITHUB_TOKEN）推一个心跳文件 .chain/heartbeat.txt
-#   → 这个 push 触发下一次本 workflow 运行 → 循环。
-#   deploy key 是仓库级、仅此仓库可写的凭证，权限面比 PAT 小得多。
+# ⚠️ 2026-12-02 已修一个会断链的坑：原 timeout-minutes: 45，而「窗口外睡 90 分钟」
+#    会先把 job 拖到超时被杀 → 心跳推不出去 → 整条链在每晚 23:00 断掉。
+#    现在 timeout 放到 120 分钟，比最长睡眠（75 分钟）+ 发帖 + 推送都宽裕。
 #
-# 节拍：窗口内（北京 07:00–23:00 = UTC 23:00–15:00）每跑睡 24 分钟再发；
-#       窗口外睡 90 分钟，只推心跳不发帖，保证早上 07:00 能自己醒来。
+# 节拍：窗口内（北京 07:00–23:00 = UTC 23:00–15:00）睡 24 分钟再发 → ≈37 条/天；
+#       窗口外睡 75 分钟，只推心跳不发帖，保证早上 07:00 能自己醒来。
+#       单轮最多发 1 条，间隔闸（12–26 分钟）见 tick.py，不会刷屏。
 on:
   push:
     branches: [main]
     paths:
       - ".chain/**"
-  schedule:
+  schedule:                      # 全部失效，仅作万一恢复时的兜底
     - cron: "*/15 23,0 * * *"
     - cron: "*/15 1-15 * * *"
     - cron: "20 15 * * *"
@@ -55,13 +56,28 @@ permissions:
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
+
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: 节拍等待（窗口内 24 分钟，窗口外 90 分钟）
+      # 上一次心跳距现在多久？超过 60 分钟说明链刚刚是从「死」状态被拉起来的
+      - name: 链健康自检
+        run: |
+          if [ -f .chain/heartbeat.txt ]; then
+            LAST=$(cat .chain/heartbeat.txt)
+            AGE=$(( ( $(date -u +%s) - $(date -u -d "$LAST" +%s) ) / 60 ))
+            echo "上次心跳：$LAST（$AGE 分钟前）"
+            if [ "$AGE" -gt 60 ]; then
+              echo "::warning:: 距上次心跳已 $AGE 分钟，链此前是断的，本次为重启后的第一拍"
+            fi
+          else
+            echo "无历史心跳，这是第一拍"
+          fi
+
+      - name: 节拍等待（窗口内 24 分钟，窗口外 75 分钟）
         env:
           IN_NO_SLEEP: ${{ github.event.inputs.no_sleep }}
           IN_NEXT: ${{ github.event.inputs.next }}
@@ -73,7 +89,7 @@ jobs:
           if [ "$H" -ge 23 ] || [ "$H" -lt 15 ]; then
             echo "窗口内：等 24 分钟"; sleep 1440
           else
-            echo "窗口外：等 90 分钟"; sleep 5400
+            echo "窗口外：等 75 分钟"; sleep 4500
           fi
 
       - name: 跑一格
@@ -96,30 +112,43 @@ jobs:
           if [ "$IN_NEXT" = "true" ]; then ARGS+=(--next); fi
           python3 tick.py "${ARGS[@]}"
 
-      # 用 deploy key 推心跳 + 台账。deploy key 发起的 push 会触发下一次 workflow run，
-      # 这就是自续链的动力；GITHUB_TOKEN 推的 push 不会触发，所以不能用它。
+      # 自续链的心脏。deploy key 推的 push 会触发下一次运行（GITHUB_TOKEN 推的不会）。
+      # 无论前面哪一步失败，这一步都必须执行，链才不会断。
       - name: 推进心跳（自续链）
         if: ${{ always() }}
         env:
           SSH_KEY: ${{ secrets.CHAIN_DEPLOY_KEY }}
         run: |
+          set -uo pipefail
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
           git remote set-url origin git@github.com:joken007/tg-bot-kit.git
           git config user.name "tg-bot"
           git config user.email "tg-bot@users.noreply.github.com"
+
           mkdir -p .chain
           date -u +"%Y-%m-%dT%H:%M:%SZ" > .chain/heartbeat.txt
           git add -A state.json .chain/heartbeat.txt
-          if git diff --quiet HEAD; then
-            echo "无变化，跳过提交"
-          else
-            git commit -m "chain: $(cat .chain/heartbeat.txt)" || true
-          fi
-          for i in 1 2 3; do
+          git commit -m "chain: $(cat .chain/heartbeat.txt)" || echo "无新变更可提交"
+
+          ok=0
+          for i in 1 2 3 4 5 6; do
             git pull --rebase --autostash origin main >/dev/null 2>&1 || true
-            if git push origin HEAD:main; then echo "心跳已推送"; break; fi
-            sleep $((i * 5))
+            if git push origin HEAD:main; then
+              ok=1; echo "心跳已推送（第 $i 次尝试）"; break
+            fi
+            echo "推送失败，$((i * 10)) 秒后重试"; sleep $((i * 10))
           done
+
+          # 再确认一次远端确实收到了新心跳
+          REMOTE=$(git ls-remote origin main | cut -f1)
+          LOCAL=$(git rev-parse HEAD)
+          if [ "$ok" = "1" ] && [ "$REMOTE" = "$LOCAL" ]; then
+            echo "链已接通：下一次运行由本次 push 触发"
+            exit 0
+          fi
+          echo "::error:: 心跳推送失败，自续链断了。需要人工执行：gh workflow run telegram-post.yml"
+          exit 1

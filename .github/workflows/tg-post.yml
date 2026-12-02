@@ -19,6 +19,11 @@ on:
         required: false
         default: false
         type: boolean
+      next:
+        description: "跳过间隔闸，立刻发一条（手动补发用）"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: tg-post
@@ -41,6 +46,7 @@ jobs:
           SCHEDULE_CRON: ${{ github.event.schedule }}
           IN_DRY_RUN: ${{ inputs.dry_run }}
           IN_DIGEST: ${{ inputs.digest }}
+          IN_NEXT: ${{ inputs.next }}
         run: |
           ARGS=()
           if [ "$SCHEDULE_CRON" = "20 15 * * *" ] || [ "$IN_DIGEST" = "true" ]; then
@@ -48,6 +54,9 @@ jobs:
           fi
           if [ "$IN_DRY_RUN" = "true" ]; then
             ARGS+=(--dry-run)
+          fi
+          if [ "$IN_NEXT" = "true" ]; then
+            ARGS+=(--next)
           fi
           python3 tick.py "${ARGS[@]}"
 

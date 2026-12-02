@@ -1,0 +1,11 @@
+name: chain-probe
+on:
+  workflow_run:
+    workflows: ["telegram-post"]
+    types: [completed]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "workflow_run chaining works"

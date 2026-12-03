@@ -5820,6 +5820,18 @@
    "uncertain": true,
    "reason": "URLError",
    "instruction": "Do not resend automatically; check the channel first."
+  },
+  {
+   "id": 143,
+   "title": "26春实验班系列（期末闯关必刷卷+提优训练+提优大考卷 1-6年级 语文数学英语）",
+   "url": "https://pan.quark.cn/s/8c05dd1e2cd1",
+   "at": "2026-12-03T23:11:46+00:00",
+   "status": "confirmed",
+   "message_id": 663,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

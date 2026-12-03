@@ -5640,6 +5640,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 325,
+   "title": "绿毛水怪",
+   "url": "https://pan.quark.cn/s/3b2cffaeb7fb",
+   "at": "2026-12-03T08:48:28+00:00",
+   "status": "confirmed",
+   "message_id": 648,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

@@ -5808,6 +5808,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 338,
+   "title": "谷歌相机70合1",
+   "url": "https://pan.quark.cn/s/534a855f73ab",
+   "at": "2026-12-03T14:39:02+00:00",
+   "status": "uncertain",
+   "message_id": null,
+   "imageOk": null,
+   "uncertain": true,
+   "reason": "URLError",
+   "instruction": "Do not resend automatically; check the channel first."
   }
  ],
  "digestSent": {

@@ -5496,6 +5496,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 78,
+   "title": "RXAZ绘本视频（A到Z级别，由易到难）",
+   "url": "https://pan.quark.cn/s/5869efcfb767",
+   "at": "2026-12-03T03:49:43+00:00",
+   "status": "confirmed",
+   "message_id": 636,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

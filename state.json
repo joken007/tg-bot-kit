@@ -5424,6 +5424,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 161,
+   "title": "豆瓣年度读书榜单（2015-2023）",
+   "url": "https://pan.quark.cn/s/9653104d607d",
+   "at": "2026-12-03T01:20:43+00:00",
+   "status": "confirmed",
+   "message_id": 630,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

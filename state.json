@@ -5448,6 +5448,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 36,
+   "title": "谷歌相机（AGC 8.4 多版本+配置文件）",
+   "url": "https://pan.quark.cn/s/17c5b447b1a9",
+   "at": "2026-12-03T02:11:48+00:00",
+   "status": "confirmed",
+   "message_id": 632,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

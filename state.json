@@ -6216,6 +6216,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 308,
+   "title": "北京理工大学嵩天《Python学习全套课程》",
+   "url": "https://pan.quark.cn/s/71486258fa4e",
+   "at": "2026-12-04T13:17:01+00:00",
+   "status": "confirmed",
+   "message_id": 696,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

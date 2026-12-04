@@ -5916,6 +5916,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 51,
+   "title": "逻辑哲学论",
+   "url": "https://pan.quark.cn/s/c70aa63387e6",
+   "at": "2026-12-04T02:46:56+00:00",
+   "status": "confirmed",
+   "message_id": 671,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

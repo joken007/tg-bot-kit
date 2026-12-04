@@ -5892,6 +5892,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 170,
+   "title": "明朝那些事儿（电子书+有声书）",
+   "url": "https://pan.quark.cn/s/a56ed43215c3",
+   "at": "2026-12-04T01:56:16+00:00",
+   "status": "confirmed",
+   "message_id": 669,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

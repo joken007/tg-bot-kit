@@ -5964,6 +5964,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 208,
+   "title": "《亚马逊原版电子书》7000本",
+   "url": "https://pan.quark.cn/s/acca0416e36f",
+   "at": "2026-12-04T04:30:34+00:00",
+   "status": "confirmed",
+   "message_id": 675,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

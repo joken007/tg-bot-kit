@@ -6012,6 +6012,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 111,
+   "title": "清北小学学霸专题系列资料包",
+   "url": "https://pan.quark.cn/s/5b23eb2f2a05",
+   "at": "2026-12-04T06:10:25+00:00",
+   "status": "confirmed",
+   "message_id": 679,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

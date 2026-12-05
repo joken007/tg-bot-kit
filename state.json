@@ -6648,6 +6648,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 4,
+   "title": "甲骨文书单（500册）",
+   "url": "https://pan.quark.cn/s/68e76dcad5f1",
+   "at": "2026-12-05T12:09:47+00:00",
+   "status": "confirmed",
+   "message_id": 733,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

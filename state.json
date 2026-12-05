@@ -6684,6 +6684,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 90,
+   "title": "SlowQuitApps",
+   "url": "https://pan.quark.cn/s/94af7698407a",
+   "at": "2026-12-05T13:25:13+00:00",
+   "status": "confirmed",
+   "message_id": 736,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

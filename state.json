@@ -6408,6 +6408,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 127,
+   "title": "山海经（全译插图典藏版）",
+   "url": "https://pan.quark.cn/s/4533ecf8d408",
+   "at": "2026-12-05T03:49:59+00:00",
+   "status": "confirmed",
+   "message_id": 713,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

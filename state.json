@@ -6588,6 +6588,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 43,
+   "title": "考研资源大全",
+   "url": "https://pan.quark.cn/s/aa31d795f939",
+   "at": "2026-12-05T10:04:58+00:00",
+   "status": "confirmed",
+   "message_id": 728,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

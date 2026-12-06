@@ -6996,6 +6996,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 286,
+   "title": "电子书 【豆瓣】评分最高的200本书精选",
+   "url": "https://pan.quark.cn/s/a5091239121e",
+   "at": "2026-12-06T08:21:04+00:00",
+   "status": "confirmed",
+   "message_id": 763,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

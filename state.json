@@ -7608,6 +7608,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 167,
+   "title": "Python爬虫训练营",
+   "url": "https://pan.quark.cn/s/abc3da9fbcdc",
+   "at": "2026-12-07T13:24:59+00:00",
+   "status": "confirmed",
+   "message_id": 815,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

@@ -7536,6 +7536,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 250,
+   "title": "高分经典电子书籍195部",
+   "url": "https://pan.quark.cn/s/11dbb27add78",
+   "at": "2026-12-07T10:54:31+00:00",
+   "status": "confirmed",
+   "message_id": 809,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

@@ -7356,6 +7356,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 333,
+   "title": "B站-上海外国语大学顾悦教授《终极英语口语课》",
+   "url": "https://pan.quark.cn/s/e61f71b5e69b",
+   "at": "2026-12-07T04:38:04+00:00",
+   "status": "confirmed",
+   "message_id": 794,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

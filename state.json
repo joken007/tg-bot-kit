@@ -7524,6 +7524,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 222,
+   "title": "B站 - 机器学习必修课：经典AI算法与编程实战 瞿炜",
+   "url": "https://pan.quark.cn/s/722e667739d6",
+   "at": "2026-12-07T10:29:46+00:00",
+   "status": "confirmed",
+   "message_id": 808,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

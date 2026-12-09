@@ -8136,6 +8136,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 181,
+   "title": "典藏电子书 9000 本",
+   "url": "https://pan.quark.cn/s/4b634c6e1e88",
+   "at": "2026-12-09T00:27:39+00:00",
+   "status": "confirmed",
+   "message_id": 861,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

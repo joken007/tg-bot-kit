@@ -8304,6 +8304,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 130,
+   "title": "健身课程大合集",
+   "url": "https://pan.quark.cn/s/a36c3c2ec9cf",
+   "at": "2026-12-09T06:16:17+00:00",
+   "status": "confirmed",
+   "message_id": 875,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {

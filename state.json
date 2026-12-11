@@ -9276,6 +9276,18 @@
    "confirmed": true,
    "imageWarning": null,
    "hasButton": true
+  },
+  {
+   "id": 42,
+   "title": "09.Java从入门到实战（完结）",
+   "url": "https://pan.quark.cn/s/c119fb891f06",
+   "at": "2026-12-11T10:25:22+00:00",
+   "status": "confirmed",
+   "message_id": 958,
+   "imageOk": true,
+   "confirmed": true,
+   "imageWarning": null,
+   "hasButton": true
   }
  ],
  "digestSent": {
